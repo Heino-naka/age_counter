@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生活年齢 計算ツール｜西暦・和暦対応</title>
+<style>
+  :root{
+    --washi:#f3eee2;
+    --paper:#fffdf7;
+    --ink:#2b2722;
+    --ai:#1c4a6e;
+    --ai-deep:#143a57;
+    --line:#e4ddcc;
+    --muted:#8c8472;
+    --tint:#eef3f6;
+    --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;
+    --gothic:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic","Noto Sans JP",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:var(--gothic); color:var(--ink); background:var(--washi);
+    margin:0; padding:24px 16px 56px; line-height:1.7;
+    background-image:radial-gradient(rgba(28,74,110,0.035) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:680px; margin:0 auto;}
+  header{ text-align:center; margin-bottom:22px;}
+  .kicker{ font-size:12px; letter-spacing:.35em; color:var(--ai); margin:0 0 6px; padding-left:.35em;}
+  h1{ font-family:var(--serif); font-weight:600; font-size:27px; margin:0; letter-spacing:.04em;}
+  h1 .bar{ display:inline-block; width:34px; height:2px; background:var(--ai); vertical-align:middle; margin:0 12px; opacity:.5;}
+  .lead{ color:var(--muted); font-size:13px; margin:8px 0 0;}
+
+  .card{ background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:20px 18px; margin:16px 0; box-shadow:0 1px 0 rgba(0,0,0,0.02);}
+  .card h2{ font-family:var(--serif); font-size:17px; font-weight:600; margin:0 0 16px; letter-spacing:.04em; display:flex; align-items:center; gap:10px;}
+  .card h2::before{ content:""; width:6px; height:18px; background:var(--ai); border-radius:2px; display:inline-block;}
+
+  .field{ margin-bottom:16px;}
+  .field:last-child{ margin-bottom:0;}
+  .flabel{ font-size:13px; font-weight:700; color:var(--ai-deep); margin-bottom:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+
+  .seg{ display:inline-flex; border:1px solid var(--ai); border-radius:7px; overflow:hidden;}
+  .seg button{ font-family:var(--gothic); font-size:12px; font-weight:700; padding:3px 12px; border:none; background:transparent; color:var(--ai); cursor:pointer; transition:.15s;}
+  .seg button.active{ background:var(--ai); color:#fff;}
+
+  .row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .row .unit{ color:var(--muted); font-size:13px; margin:0 4px 0 1px;}
+  input[type=number], select{
+    font-family:var(--gothic); font-size:16px; color:var(--ink);
+    border:1px solid var(--line); border-radius:7px; padding:9px 10px; background:#fff;
+    -moz-appearance:textfield;
+  }
+  input[type=number]{ width:72px; text-align:center;}
+  input.year{ width:84px;}
+  select{ padding:9px 8px;}
+  input:focus, select:focus{ outline:none; border-color:var(--ai); box-shadow:0 0 0 3px rgba(28,74,110,0.12);}
+  .btn-today{ font-family:var(--gothic); font-size:12px; font-weight:700; color:var(--ai); background:var(--tint); border:1px solid var(--line); border-radius:7px; padding:5px 12px; cursor:pointer;}
+  .btn-today:hover{ background:#e3edf2;}
+  .hidden{ display:none !important;}
+
+  /* 結果 */
+  .result{ background:linear-gradient(180deg,#fbfbf6,#fffdf7); border:1px solid var(--line); border-left:4px solid var(--ai); border-radius:10px; padding:18px; margin-top:4px;}
+  .result.empty{ color:var(--muted); font-size:14px; text-align:center; border-left-color:var(--line);}
+  .result.err{ border-left-color:#b3503f; color:#9a4332; font-size:14px;}
+  .age-main{ font-family:var(--gothic); font-variant-numeric:tabular-nums; text-align:center; margin:2px 0 4px;}
+  .age-main .num{ font-size:42px; font-weight:700; color:var(--ai-deep); letter-spacing:.01em;}
+  .age-main .u{ font-size:17px; color:var(--muted); margin:0 10px 0 3px; font-weight:500;}
+  .sub-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .sub{ background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 12px;}
+  .sub .k{ font-size:11px; color:var(--muted); letter-spacing:.04em;}
+  .sub .v{ font-size:16px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .echo{ margin-top:14px; font-size:12.5px; color:var(--muted); line-height:1.8; border-top:1px dashed var(--line); padding-top:12px;}
+  .echo b{ color:var(--ai-deep); font-weight:700;}
+  .copy{ margin-top:14px; text-align:right;}
+  .copy button{ font-family:var(--gothic); font-size:12px; font-weight:700; color:#fff; background:var(--ai); border:none; border-radius:7px; padding:7px 16px; cursor:pointer;}
+  .copy button:hover{ background:var(--ai-deep);}
+
+  .note{ font-size:11.5px; color:var(--muted); line-height:1.75; margin-top:14px;}
+  .note b{ color:var(--ai-deep);}
+
+  /* 変換器 結果 */
+  .conv-out{ background:var(--tint); border-radius:8px; padding:12px 14px; margin-top:12px; font-size:18px; font-weight:700; color:var(--ai-deep); text-align:center; font-variant-numeric:tabular-nums; min-height:24px;}
+  .conv-out small{ display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:4px;}
+
+  footer{ text-align:center; margin-top:30px; font-size:12px; color:var(--muted); line-height:1.9;}
+  footer a{ color:var(--ai); text-decoration:none; font-weight:700; border-bottom:1px solid rgba(28,74,110,.3); padding-bottom:1px;}
+  .priv{ font-size:11px; color:var(--muted); margin-top:6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="kicker">支援者のための道具箱</p>
+    <h1><span class="bar"></span>生活年齢 計算<span class="bar"></span></h1>
+    <p class="lead">生年月日と検査日から生活年齢（CA）を算出します。西暦・和暦どちらでも入力できます。</p>
+  </header>
+
+  <!-- 生活年齢 -->
+  <div class="card">
+    <h2>生活年齢を計算する</h2>
+
+    <div class="field">
+      <div class="flabel">
+        生年月日
+        <span class="seg" data-for="b">
+          <button data-cal="seireki" class="active">西暦</button>
+          <button data-cal="wareki">和暦</button>
+        </span>
+      </div>
+      <div class="row">
+        <span class="b-seireki">
+          <input type="number" id="b-sy" class="year" placeholder="2018"><span class="unit">年</span>
+        </span>
+        <span class="b-wareki hidden">
+          <select id="b-era">
+            <option value="令和">令和</option>
+            <option value="平成" selected>平成</option>
+            <option value="昭和">昭和</option>
+            <option value="大正">大正</option>
+            <option value="明治">明治</option>
+          </select>
+          <input type="number" id="b-wy" placeholder="30" style="width:60px"><span class="unit">年</span>
+        </span>
+        <input type="number" id="b-m" min="1" max="12" placeholder="5"><span class="unit">月</span>
+        <input type="number" id="b-d" min="1" max="31" placeholder="20"><span class="unit">日</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="flabel">
+        検査日
+        <span class="seg" data-for="t">
+          <button data-cal="seireki" class="active">西暦</button>
+          <button data-cal="wareki">和暦</button>
+        </span>
+        <button class="btn-today" id="todayBtn" type="button">今日にする</button>
+      </div>
+      <div class="row">
+        <span class="t-seireki">
+          <input type="number" id="t-sy" class="year" placeholder="2025"><span class="unit">年</span>
+        </span>
+        <span class="t-wareki hidden">
+          <select id="t-era">
+            <option value="令和" selected>令和</option>
+            <option value="平成">平成</option>
+            <option value="昭和">昭和</option>
+            <option value="大正">大正</option>
+            <option value="明治">明治</option>
+          </select>
+          <input type="number" id="t-wy" placeholder="7" style="width:60px"><span class="unit">年</span>
+        </span>
+        <input type="number" id="t-m" min="1" max="12" placeholder="6"><span class="unit">月</span>
+        <input type="number" id="t-d" min="1" max="31" placeholder="8"><span class="unit">日</span>
+      </div>
+    </div>
+
+    <div id="result" class="result empty">生年月日と検査日を入力すると、自動で計算します。</div>
+
+    <p class="note">
+      <b>計算方法：</b>検査日から生年月日を引いた満年齢を表示します。「検査用」は日数を切り捨てた「歳：か月」で、WISC・KABC・Vineland など多くの検査の年齢区分に使う形式です。
+      ただし日数の丸め方（切り捨て／15日以上で繰り上げ等）は検査によって異なるため、最終的には各検査のマニュアルでご確認ください。2月29日生まれは満年齢の慣例に従い、平年は2月28日に加齢として扱います。
+    </p>
+  </div>
+
+  <!-- 変換器 -->
+  <div class="card">
+    <h2>西暦 ⇄ 和暦 変換</h2>
+    <div class="field">
+      <div class="flabel">
+        変換の向き
+        <span class="seg" id="convSeg">
+          <button data-dir="s2w" class="active">西暦→和暦</button>
+          <button data-dir="w2s">和暦→西暦</button>
+        </span>
+      </div>
+
+      <div class="row" id="conv-s2w">
+        <input type="number" id="c-sy" class="year" placeholder="2000"><span class="unit">年</span>
+        <input type="number" id="c-sm" min="1" max="12" placeholder="1"><span class="unit">月</span>
+        <input type="number" id="c-sd" min="1" max="31" placeholder="1"><span class="unit">日</span>
+      </div>
+
+      <div class="row hidden" id="conv-w2s">
+        <select id="c-era">
+          <option value="令和">令和</option>
+          <option value="平成">平成</option>
+          <option value="昭和">昭和</option>
+          <option value="大正">大正</option>
+          <option value="明治">明治</option>
+        </select>
+        <input type="number" id="c-wy" placeholder="12" style="width:60px"><span class="unit">年</span>
+        <input type="number" id="c-wm" min="1" max="12" placeholder="1"><span class="unit">月</span>
+        <input type="number" id="c-wd" min="1" max="31" placeholder="1"><span class="unit">日</span>
+      </div>
+
+      <div class="conv-out" id="convOut">数字を入力してください。</div>
+    </div>
+  </div>
+
+  <footer>
+    作った人：<b style="color:var(--ai-deep)">へいなか（公認心理師・元法務教官）</b><br>
+    こどもに関わる大人のための思索のメンバーシップ → <a href="https://note.com/heino_naka/membership" target="_blank" rel="noopener">へいラボ</a>
+    <p class="priv">すべての計算はこの端末（ブラウザ）内で行われます。入力した日付が外部に送信されることはありません。</p>
+  </footer>
+
+</div>
+
+<script>
+  // ===== コアロジック（Nodeで26件のテスト済み）=====
+  function daysInMonth(y, m){ return new Date(y, m, 0).getDate(); }
+  function clampDay(y, m, d){ return Math.min(d, daysInMonth(y, m)); }
+  function isValidDate(y, m, d){
+    if(!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+    if(m < 1 || m > 12) return false;
+    if(d < 1 || d > daysInMonth(y, m)) return false;
+    return true;
+  }
+  function utc(y, m, d){ return Date.UTC(y, m - 1, d); }
+  function cmp(y1,m1,d1, y2,m2,d2){ const a=utc(y1,m1,d1), b=utc(y2,m2,d2); return a<b?-1:(a>b?1:0); }
+  function daysBetween(y1,m1,d1, y2,m2,d2){ return Math.round((utc(y2,m2,d2)-utc(y1,m1,d1))/86400000); }
+
+  function chronoAge(by,bm,bd, ty,tm,td){
+    let years = ty - by;
+    let ay = by + years, am = bm, ad = clampDay(ay, bm, bd);
+    if(cmp(ay,am,ad, ty,tm,td) > 0){ years--; ay = by + years; am = bm; ad = clampDay(ay,bm,bd); }
+    let months = 0;
+    while(true){
+      let ny = ay, nm = am + 1;
+      if(nm > 12){ nm = 1; ny++; }
+      const nd = clampDay(ny, nm, bd);
+      if(cmp(ny,nm,nd, ty,tm,td) <= 0){ ay=ny; am=nm; ad=nd; months++; } else break;
+    }
+    const days = daysBetween(ay,am,ad, ty,tm,td);
+    const totalDays = daysBetween(by,bm,bd, ty,tm,td);
+    const totalMonths = years*12 + months;
+    return { years, months, days, totalDays, totalMonths };
+  }
+
+  const ERAS = [
+    { name:'令和', start:[2019,5,1] },
+    { name:'平成', start:[1989,1,8] },
+    { name:'昭和', start:[1926,12,25] },
+    { name:'大正', start:[1912,7,30] },
+    { name:'明治', start:[1868,1,25] },
+  ];
+  function seirekiToWareki(y, m, d){
+    for(const e of ERAS){
+      const s = e.start;
+      if(cmp(y,m,d, s[0],s[1],s[2]) >= 0){
+        const n = y - s[0] + 1;
+        return { era:e.name, year:n, label:e.name + (n===1?'元':n) + '年' };
+      }
+    }
+    return null;
+  }
+  function warekiToSeireki(eraName, yearNum, m, d){
+    const idx = ERAS.findIndex(e => e.name === eraName);
+    if(idx === -1) return { error:'元号が不正です' };
+    if(!Number.isInteger(yearNum) || yearNum < 1) return { error:'年は1以上で入力してください' };
+    const e = ERAS[idx];
+    const y = e.start[0] + yearNum - 1;
+    if(!isValidDate(y, m, d)) return { error:'存在しない日付です' };
+    if(cmp(y,m,d, e.start[0],e.start[1],e.start[2]) < 0) return { error:eraName+'の開始前の日付です' };
+    if(idx > 0){
+      const ne = ERAS[idx-1];
+      if(cmp(y,m,d, ne.start[0],ne.start[1],ne.start[2]) >= 0) return { error:'その和暦の日付は実在しません（'+ne.name+'に改元後）' };
+    }
+    return { y, m, d };
+  }
+
+  // ===== UI =====
+  const $ = id => document.getElementById(id);
+  const calMode = { b:'seireki', t:'seireki' };
+
+  // 西暦/和暦トグル（生年月日・検査日）
+  document.querySelectorAll('.seg[data-for]').forEach(seg => {
+    const key = seg.getAttribute('data-for');
+    seg.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cal = btn.getAttribute('data-cal');
+        calMode[key] = cal;
+        seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelector('.'+key+'-seireki').classList.toggle('hidden', cal !== 'seireki');
+        document.querySelector('.'+key+'-wareki').classList.toggle('hidden', cal !== 'wareki');
+        update();
+      });
+    });
+  });
+
+  // 日付を読み取り {y,m,d} か {error} か {empty:true}
+  function readDate(prefix){
+    const m = parseInt($(prefix+'-m').value, 10);
+    const d = parseInt($(prefix+'-d').value, 10);
+    let y;
+    if(calMode[prefix] === 'seireki'){
+      y = parseInt($(prefix+'-sy').value, 10);
+      if(isNaN(y) && isNaN(m) && isNaN(d)) return { empty:true };
+      if(isNaN(y) || isNaN(m) || isNaN(d)) return { error:'年・月・日をすべて入力してください' };
+      if(!isValidDate(y, m, d)) return { error:'存在しない日付です' };
+      return { y, m, d };
+    } else {
+      const era = $(prefix+'-era').value;
+      const wy = parseInt($(prefix+'-wy').value, 10);
+      if(isNaN(wy) && isNaN(m) && isNaN(d)) return { empty:true };
+      if(isNaN(wy) || isNaN(m) || isNaN(d)) return { error:'年・月・日をすべて入力してください' };
+      const r = warekiToSeireki(era, wy, m, d);
+      if(r.error) return { error:r.error };
+      return { y:r.y, m:r.m, d:r.d };
+    }
+  }
+
+  function fmtBoth(dt){
+    const w = seirekiToWareki(dt.y, dt.m, dt.d);
+    const wlabel = w ? (w.label + dt.m + '月' + dt.d + '日') : '（明治より前）';
+    return { seireki: dt.y + '年' + dt.m + '月' + dt.d + '日', wareki: wlabel };
+  }
+
+  function update(){
+    const res = $('result');
+    const b = readDate('b');
+    const t = readDate('t');
+
+    if(b.empty || t.empty){
+      res.className = 'result empty';
+      res.textContent = '生年月日と検査日を入力すると、自動で計算します。';
+      return;
+    }
+    if(b.error){ res.className='result err'; res.textContent = '生年月日：' + b.error; return; }
+    if(t.error){ res.className='result err'; res.textContent = '検査日：' + t.error; return; }
+    if(cmp(t.y,t.m,t.d, b.y,b.m,b.d) < 0){
+      res.className='result err'; res.textContent = '検査日が生年月日より前になっています。'; return;
+    }
+
+    const a = chronoAge(b.y,b.m,b.d, t.y,t.m,t.d);
+    const bb = fmtBoth(b), tt = fmtBoth(t);
+
+    res.className = 'result';
+    res.innerHTML =
+      '<div class="age-main"><span class="num">'+a.years+'</span><span class="u">歳</span>'+
+      '<span class="num">'+a.months+'</span><span class="u">か月</span>'+
+      '<span class="num">'+a.days+'</span><span class="u">日</span></div>'+
+      '<div class="sub-grid">'+
+        '<div class="sub"><div class="k">検査用（日切り捨て）</div><div class="v">'+a.years+'歳'+a.months+'か月（'+a.years+':'+a.months+'）</div></div>'+
+        '<div class="sub"><div class="k">満月齢</div><div class="v">'+a.totalMonths+'か月</div></div>'+
+        '<div class="sub"><div class="k">総日数</div><div class="v">'+a.totalDays.toLocaleString()+'日</div></div>'+
+        '<div class="sub"><div class="k">検査日</div><div class="v" style="font-size:13px">'+tt.wareki+'</div></div>'+
+      '</div>'+
+      '<div class="echo">'+
+        '生年月日：<b>'+bb.seireki+'</b>　/　'+bb.wareki+'<br>'+
+        '検査日　：<b>'+tt.seireki+'</b>　/　'+tt.wareki+
+      '</div>'+
+      '<div class="copy"><button type="button" id="copyBtn">結果をコピー</button></div>';
+
+    $('copyBtn').addEventListener('click', () => {
+      const text = '【生活年齢】'+a.years+'歳'+a.months+'か月'+a.days+'日（'+a.years+':'+a.months+'）\n'+
+        '生年月日：'+bb.seireki+'（'+bb.wareki+'）\n'+
+        '検査日　：'+tt.seireki+'（'+tt.wareki+'）';
+      navigator.clipboard.writeText(text).then(()=>{
+        const btn = $('copyBtn'); btn.textContent='コピーしました'; setTimeout(()=>btn.textContent='結果をコピー',1500);
+      }).catch(()=>{ $('copyBtn').textContent='コピー不可'; });
+    });
+  }
+
+  // 検査日を今日に
+  $('todayBtn').addEventListener('click', () => {
+    const now = new Date();
+    calMode.t = 'seireki';
+    const seg = document.querySelector('.seg[data-for="t"]');
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.getAttribute('data-cal')==='seireki'));
+    document.querySelector('.t-seireki').classList.remove('hidden');
+    document.querySelector('.t-wareki').classList.add('hidden');
+    $('t-sy').value = now.getFullYear();
+    $('t-m').value = now.getMonth()+1;
+    $('t-d').value = now.getDate();
+    update();
+  });
+
+  // 入力変化で自動計算
+  ['b-sy','b-wy','b-era','b-m','b-d','t-sy','t-wy','t-era','t-m','t-d'].forEach(id=>{
+    $(id).addEventListener('input', update);
+    $(id).addEventListener('change', update);
+  });
+
+  // ===== 変換器 =====
+  let convDir = 's2w';
+  document.querySelectorAll('#convSeg button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      convDir = btn.getAttribute('data-dir');
+      document.querySelectorAll('#convSeg button').forEach(b=>b.classList.toggle('active', b===btn));
+      $('conv-s2w').classList.toggle('hidden', convDir!=='s2w');
+      $('conv-w2s').classList.toggle('hidden', convDir!=='w2s');
+      convUpdate();
+    });
+  });
+
+  function convUpdate(){
+    const out = $('convOut');
+    if(convDir === 's2w'){
+      const y = parseInt($('c-sy').value,10);
+      let m = parseInt($('c-sm').value,10); let d = parseInt($('c-sd').value,10);
+      if(isNaN(y)){ out.innerHTML='西暦の年を入力してください。'; return; }
+      if(isNaN(m)) m = 1; if(isNaN(d)) d = 1;
+      if(!isValidDate(y,m,d)){ out.innerHTML='存在しない日付です。'; return; }
+      const w = seirekiToWareki(y,m,d);
+      if(!w){ out.innerHTML='明治より前は対応していません。'; return; }
+      out.innerHTML = w.label + m + '月' + d + '日<small>西暦 '+y+'年'+m+'月'+d+'日</small>';
+    } else {
+      const era = $('c-era').value;
+      const wy = parseInt($('c-wy').value,10);
+      let m = parseInt($('c-wm').value,10); let d = parseInt($('c-wd').value,10);
+      if(isNaN(wy)){ out.innerHTML='和暦の年を入力してください。'; return; }
+      if(isNaN(m)) m = 1; if(isNaN(d)) d = 1;
+      const r = warekiToSeireki(era, wy, m, d);
+      if(r.error){ out.innerHTML = r.error + '。'; return; }
+      out.innerHTML = '西暦 '+r.y+'年'+r.m+'月'+r.d+'日<small>'+era+(wy===1?'元':wy)+'年'+r.m+'月'+r.d+'日</small>';
+    }
+  }
+  ['c-sy','c-sm','c-sd','c-era','c-wy','c-wm','c-wd'].forEach(id=>{
+    $(id).addEventListener('input', convUpdate);
+    $(id).addEventListener('change', convUpdate);
+  });
+
+  // 初期化：検査日を今日に
+  $('todayBtn').click();
+</script>
+</body>
+</html>
